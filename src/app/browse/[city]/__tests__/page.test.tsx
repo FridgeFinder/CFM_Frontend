@@ -16,6 +16,7 @@ jest.mock('features/fridge-map/components/BrowsePage', () => ({
 
 it.each([
   'buffalo',
+  'brooklyn',
   'detroit',
   'greater-boston',
   'kingston',
@@ -35,16 +36,24 @@ it.each([
       initialZoom:
         citySlug === 'detroit'
           ? 10
-          : citySlug === 'kingston'
-            ? 14
-            : citySlug === 'pittsburgh'
-              ? 11
-              : citySlug === 'toronto'
-                ? 12.5
-                : undefined,
+          : citySlug === 'brooklyn'
+            ? 12
+            : citySlug === 'kingston'
+              ? 14
+              : citySlug === 'pittsburgh'
+                ? 11
+                : citySlug === 'toronto'
+                  ? 12.5
+                  : undefined,
     });
   }
 );
+
+it('uses the supplied coordinates for Brooklyn', () => {
+  expect(getBrowseCity('brooklyn')?.center).toEqual([
+    40.67172058, -73.96054334,
+  ]);
+});
 
 it('uses the supplied coordinates for Kingston', () => {
   expect(getBrowseCity('kingston')?.center).toEqual([41.922835, -74.007931]);
@@ -68,6 +77,7 @@ it('uses the supplied coordinates for Toronto', () => {
 
 it.each([
   ['buffalo', 'Buffalo', 'New York'],
+  ['brooklyn', 'Brooklyn', 'New York'],
   ['detroit', 'Detroit', 'Michigan'],
   ['greater-boston', 'Greater Boston', 'Massachusetts'],
   ['kingston', 'Kingston', 'New York'],
