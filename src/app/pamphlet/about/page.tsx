@@ -80,6 +80,7 @@ const pageContent: { content: PamphletParagraphProps[] } = {
 };
 
 const localizedMaps = [
+  { title: 'Brooklyn, NY Community Fridge Map', href: '/browse/brooklyn' },
   { title: 'Detroit, MI Community Fridge Map', href: '/browse/detroit' },
   { title: 'Toronto, ON Community Fridge Map', href: '/browse/toronto' },
   { title: 'Omaha, NE Community Fridge Map', href: '/browse/omaha' },

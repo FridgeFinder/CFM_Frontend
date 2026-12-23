@@ -10,6 +10,11 @@ export const browseCities = {
     state: 'New York',
     center: [42.92771778130319, -78.85146118573536],
   },
+  brooklyn: {
+    name: 'Brooklyn',
+    state: 'New York',
+    center: [40.67172058, -73.96054334],
+  },
   'greater-boston': {
     name: 'Greater Boston',
     state: 'Massachusetts',
