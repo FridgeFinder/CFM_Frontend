@@ -56,13 +56,15 @@ export default async function CityBrowsePage({
       initialZoom={
         citySlug === 'detroit'
           ? 10
-          : citySlug === 'kingston'
-            ? 14
-            : citySlug === 'pittsburgh'
-              ? 11
-              : citySlug === 'toronto'
-                ? 12
-                : undefined
+          : citySlug === 'brooklyn'
+            ? 12
+            : citySlug === 'kingston'
+              ? 14
+              : citySlug === 'pittsburgh'
+                ? 11
+                : citySlug === 'toronto'
+                  ? 12
+                  : undefined
       }
     />
   );
