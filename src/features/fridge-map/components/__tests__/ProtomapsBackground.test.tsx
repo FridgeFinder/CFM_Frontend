@@ -1,19 +1,40 @@
 import React from 'react';
 import { render } from '@testing-library/react';
 
-const mockMoveHandlers: Record<string, () => void> = {};
+const mockMoveHandlers: Record<string, (...args: unknown[]) => void> = {};
+let mockRenderHandler: (() => void) | undefined;
 const mockProtocolTile = jest.fn();
 const mockAddProtocol = jest.fn((..._args: unknown[]) => undefined);
 const mockMapInstance = {
   jumpTo: jest.fn(),
   setStyle: jest.fn(),
   remove: jest.fn(),
+  once: jest.fn((_event: string, handler: () => void) => {
+    mockRenderHandler = handler;
+  }),
+  off: jest.fn(),
+  triggerRepaint: jest.fn(),
 };
 const mockMapConstructor = jest.fn((..._args: unknown[]) => mockMapInstance);
 const mockLeafletMap = {
   getCenter: jest.fn(() => ({ lat: 40.7, lng: -73.9 })),
   getZoom: jest.fn(() => 12),
-  on: jest.fn((event: string, handler: () => void) => {
+  getZoomScale: jest.fn(
+    (zoom: number, fromZoom: number) => 2 ** (zoom - fromZoom)
+  ),
+  getSize: jest.fn(() => ({ x: 800, y: 600 })),
+  project: jest.fn(
+    (center: [number, number] | { lat: number; lng: number }, zoom: number) => {
+      const [lat, lng] = Array.isArray(center)
+        ? center
+        : [center.lat, center.lng];
+      return {
+        x: lng * 100 * 2 ** (zoom - 12),
+        y: -lat * 100 * 2 ** (zoom - 12),
+      };
+    }
+  ),
+  on: jest.fn((event: string, handler: (...args: unknown[]) => void) => {
     mockMoveHandlers[event] = handler;
   }),
   off: jest.fn(),
@@ -51,6 +72,7 @@ import { ProtomapsBackground } from '../ProtomapsBackground';
 
 beforeEach(() => {
   jest.clearAllMocks();
+  mockRenderHandler = undefined;
   mockLeafletMap.getCenter.mockReturnValue({ lat: 40.7, lng: -73.9 });
   mockLeafletMap.getZoom.mockReturnValue(12);
   Object.keys(mockMoveHandlers).forEach((event) => {
@@ -126,6 +148,71 @@ it('registers PMTiles and renders the Cloudflare Protomaps style', () => {
   host.remove();
 });
 
+it('animates the background with Leaflet and clears the transform after rendering', () => {
+  const host = document.createElement('div');
+  document.body.append(host);
+  const { unmount } = render(
+    <ProtomapsBackground language="en" host={host} styleId="friendly" />
+  );
+  const container = host.querySelector<HTMLElement>('[aria-hidden="true"]')!;
+
+  mockMoveHandlers.zoomanim({ center: { lat: 40.7, lng: -73.9 }, zoom: 13 });
+  expect(container.style.transform).toBe(
+    'translate3d(-400px, -300px, 0) scale(2)'
+  );
+  expect(container.style.transition).toBe(
+    'transform 0.25s cubic-bezier(0, 0, 0.25, 1)'
+  );
+  expect(mockMapInstance.jumpTo).not.toHaveBeenCalled();
+
+  mockLeafletMap.getZoom.mockReturnValue(13);
+  mockMoveHandlers.move();
+  expect(mockMapInstance.jumpTo).toHaveBeenCalledWith({
+    center: [-73.9, 40.7],
+    zoom: 12,
+  });
+  expect(container.style.transform).not.toBe('');
+  expect(mockMapInstance.triggerRepaint).toHaveBeenCalledTimes(1);
+  mockRenderHandler?.();
+  expect(container.style.transform).toBe('');
+  expect(container.style.transition).toBe('');
+
+  mockMoveHandlers.zoomanim({ center: { lat: 41, lng: -74 }, zoom: 12 });
+  const translation = container.style.transform.match(
+    /^translate3d\(([-.\d]+)px, ([-.\d]+)px, 0\) scale\(0.5\)$/
+  );
+  expect(translation).not.toBeNull();
+  expect(Number(translation?.[1])).toBeCloseTo(210);
+  expect(Number(translation?.[2])).toBeCloseTo(180);
+  mockLeafletMap.getCenter.mockReturnValue({ lat: 41, lng: -74 });
+  mockLeafletMap.getZoom.mockReturnValue(12);
+  mockMoveHandlers.move();
+  unmount();
+  expect(mockLeafletMap.off).toHaveBeenCalledWith(
+    'zoomanim',
+    mockMoveHandlers.zoomanim
+  );
+  expect(mockMapInstance.off).toHaveBeenCalledWith('render', mockRenderHandler);
+  host.remove();
+});
+
+it('clears an animated zoom even when the final view does not change', () => {
+  const host = document.createElement('div');
+  document.body.append(host);
+  const { unmount } = render(
+    <ProtomapsBackground language="en" host={host} styleId="friendly" />
+  );
+  const container = host.querySelector<HTMLElement>('[aria-hidden="true"]')!;
+  mockMoveHandlers.zoomanim({ center: { lat: 40.7, lng: -73.9 }, zoom: 12 });
+  mockMoveHandlers.move();
+  expect(mockMapInstance.jumpTo).not.toHaveBeenCalled();
+  expect(mockMapInstance.triggerRepaint).toHaveBeenCalledTimes(1);
+  mockRenderHandler?.();
+  expect(container.style.transform).toBe('');
+  unmount();
+  host.remove();
+});
+
 it('initializes when the host becomes available and follows host replacements', () => {
   const firstHost = document.createElement('div');
   const secondHost = document.createElement('div');
@@ -145,7 +232,7 @@ it('initializes when the host becomes available and follows host replacements', 
   expect(mockMapConstructor).toHaveBeenCalledTimes(1);
   expect(mockMapInstance.setStyle).not.toHaveBeenCalled();
   expect(mockMapConstructor).toHaveBeenLastCalledWith(
-    expect.objectContaining({ container: firstHost.firstChild })
+    expect.objectContaining({ container: firstHost.firstChild?.firstChild })
   );
 
   rerender(
@@ -158,7 +245,7 @@ it('initializes when the host becomes available and follows host replacements', 
   expect(mockMapInstance.remove).toHaveBeenCalledTimes(1);
   expect(mockMapConstructor).toHaveBeenCalledTimes(2);
   expect(mockMapConstructor).toHaveBeenLastCalledWith(
-    expect.objectContaining({ container: secondHost.firstChild })
+    expect.objectContaining({ container: secondHost.firstChild?.firstChild })
   );
 
   unmount();
