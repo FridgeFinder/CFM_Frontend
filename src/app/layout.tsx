@@ -8,6 +8,7 @@ import { Providers } from 'components/shared/Providers';
 import { FooterWrapper } from 'components/layout';
 import { designColor } from 'theme/palette';
 import 'leaflet/dist/leaflet.css';
+import 'maplibre-gl/dist/maplibre-gl.css';
 import 'leaflet.markercluster/dist/MarkerCluster.css';
 import 'leaflet.markercluster/dist/MarkerCluster.Default.css';
 import './globals.css';

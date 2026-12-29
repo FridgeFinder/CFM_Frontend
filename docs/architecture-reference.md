@@ -133,7 +133,9 @@ fridge photo
 
 - UI Dialog Validation: [Yup](https://github.com/jquense/yup)
 
-- Geographical Maps: [Leaflet](https://leafletjs.com/), [React Leaflet](https://react-leaflet.js.org/)
+- Geographical Maps:
+  - Browse basemap: [Protomaps](https://protomaps.com/) PMTiles rendered with [MapLibre GL JS](https://maplibre.org/), with selectable styles on `/browse`. FridgeFinder 2.0 is the default; other options include Apple Inspired, Friendly, Pop Gallery, and Día de Muertos-inspired Papel Picado. Apple Inspired (`appleInspiredLayers.ts`) restyles roads, labels, and land cover by zoom, uses Roboto glyphs from the same source, and loads its own shields and place badges from `public/map-sprites`; run `node scripts/build-apple-inspired-sprite.mjs` to regenerate them. FridgeFinder 2.0 reuses the Apple Inspired layers with colors sampled from the live map at each zoom level (`fridgeFinder2Palette.ts`) and its own recolored sprite from the same script. Set `NEXT_PUBLIC_PROTOMAPS_URL` to override the default Cloudflare R2 archive during local testing.
+  - Browse interactions, fridge markers, and the admin location picker: [Leaflet](https://leafletjs.com/), [React Leaflet](https://react-leaflet.js.org/)
   - [Leaflet quick start tutorial](https://leafletjs.com/examples/quick-start/)
   - [Leaflet mobile tutorial](https://leafletjs.com/examples/mobile/)
   - [Leaflet custom markers tutorial](https://leafletjs.com/examples/)

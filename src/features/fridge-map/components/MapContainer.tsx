@@ -5,8 +5,11 @@ import { MapContainer as LeafletMapContainer, useMap } from 'react-leaflet';
 import { Box } from '@mui/material';
 import { Fridge } from 'types/domain';
 import { MarkerLayer } from './layers/MarkerLayer';
-import { MapTileLayer } from './MapTileLayer';
+import { ProtomapsBackground } from './ProtomapsBackground';
+import { defaultMapStyle } from '../config/mapStyles';
+import type { MapStyleId } from '../config/mapStyles';
 import { LegendDrawer } from './LegendDrawer';
+import { useMapResize } from '../hooks/useMapResize';
 import { useMapSync } from '../hooks/useMapSync';
 import { useMapStore } from 'store/useMapStore';
 
@@ -16,6 +19,7 @@ interface MapProps {
   onMarkerClick?: (id: string) => void;
   mapRef?: React.RefObject<import('leaflet').Map | null>;
   hideLegend?: boolean;
+  mapStyle?: MapStyleId;
 }
 
 function MapRefCapture({
@@ -42,6 +46,7 @@ interface MapControllerProps {
 }
 
 function MapController({ fridges, autoRecenter }: MapControllerProps): null {
+  useMapResize();
   const { locateUser } = useMapSync({ fridges, autoRecenter });
   const setCenter = useMapStore((state) => state.setCenter);
   const setZoom = useMapStore((state) => state.setZoom);
@@ -81,9 +86,12 @@ export function MapContainer({
   onMarkerClick,
   mapRef,
   hideLegend = false,
+  mapStyle = defaultMapStyle,
 }: MapProps): React.ReactElement | null {
   const [lng, setLng] = React.useState('en');
   const [isClient, setIsClient] = React.useState(false);
+  const [mapBackgroundHost, setMapBackgroundHost] =
+    React.useState<HTMLDivElement | null>(null);
   const initialCenter = useMapStore((state) => state.center);
   const initialZoom = useMapStore((state) => state.zoom);
 
@@ -101,19 +109,32 @@ export function MapContainer({
   }
 
   return (
-    <Box sx={{ height: '100%', width: '100%', position: 'relative' }}>
+    <Box
+      ref={setMapBackgroundHost}
+      sx={{ height: '100%', width: '100%', position: 'relative' }}
+    >
       <LeafletMapContainer
         key={centerOverride?.join(',') ?? 'default'}
-        style={{ height: '100%' }}
+        style={{
+          height: '100%',
+          background: 'transparent',
+          position: 'relative',
+          zIndex: 1,
+        }}
         center={centerOverride ?? initialCenter ?? defaultMapCenter}
         zoom={initialZoom || defaultZoom}
         minZoom={1}
+        maxZoom={19}
         scrollWheelZoom={true}
         zoomControl={false}
       >
         {mapRef && <MapRefCapture mapRef={mapRef} />}
         <MapController fridges={fridges} autoRecenter={!centerOverride} />
-        <MapTileLayer language={lng} />
+        <ProtomapsBackground
+          language={lng}
+          host={mapBackgroundHost}
+          styleId={mapStyle}
+        />
         <MarkerLayer fridges={fridges} onMarkerClick={onMarkerClick} />
       </LeafletMapContainer>
       {!hideLegend && <LegendDrawer />}
