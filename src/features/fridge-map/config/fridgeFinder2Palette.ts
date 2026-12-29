@@ -113,7 +113,8 @@ export const fridgeFinder2Palette: AppleLayerPalette = {
     education: '#546e7a',
   },
   baseColors: {
-    background: water,
+    // Shows while tiles load; loaded tiles draw their own water.
+    background: land,
     water,
     water_stream: water,
     water_river: water,
