@@ -3,7 +3,8 @@
 import React, { useEffect, useRef } from 'react';
 import { createPortal } from 'react-dom';
 import maplibregl from 'maplibre-gl';
-import { Protocol } from 'pmtiles';
+import { FetchSource, PMTiles, Protocol } from 'pmtiles';
+import type { Source } from 'pmtiles';
 import { useMap } from 'react-leaflet';
 import type { ZoomAnimEvent } from 'leaflet';
 import {
@@ -34,6 +35,27 @@ const customSprites: Partial<Record<MapStyleId, { id: string; file: string }>> =
 const protocol = new Protocol();
 let protocolRegistered = false;
 
+// Chrome queues concurrent range requests that share a URL behind one cache
+// lock, so each range gets its own URL to let tiles download in parallel.
+function createParallelSource(url: string): Source {
+  let mustReload = false;
+
+  return {
+    getKey: () => url,
+    getBytes: async (offset, length, signal, etag) => {
+      const rangeUrl = new URL(url, window.location.href);
+      rangeUrl.searchParams.set('range', `${offset}-${length}`);
+      const source = new FetchSource(rangeUrl.toString());
+      source.mustReload = mustReload;
+      try {
+        return await source.getBytes(offset, length, signal, etag);
+      } finally {
+        mustReload ||= source.mustReload;
+      }
+    },
+  };
+}
+
 function transformGlyphRequest(url: string, resourceType?: string) {
   if (resourceType !== 'Glyphs') return { url };
   const match = url.match(
@@ -60,6 +82,7 @@ function transformGlyphRequest(url: string, resourceType?: string) {
 
 function registerPmtilesProtocol(): void {
   if (protocolRegistered) return;
+  protocol.add(new PMTiles(createParallelSource(archiveUrl)));
   maplibregl.addProtocol('pmtiles', protocol.tile);
   protocolRegistered = true;
 }
