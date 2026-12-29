@@ -73,10 +73,13 @@
     "@mui/icons-material": "^7.3.4",
     "@mui/material": "^7.3.4",
     "@mui/material-nextjs": "^7.3.8",
+    "@protomaps/basemaps": "^5.7.2",
     "firebase": "^12.11.0",
     "fuse.js": "^7.1.0",
     "leaflet": "^1.8.0",
+    "maplibre-gl": "^5.24.2",
     "next": "^16.0.10",
+    "pmtiles": "^4.5.0",
     "react": "19.2.0",
     "react-dom": "19.2.0",
     "react-hook-form": "^7.71.2",
@@ -115,5 +118,8 @@
     "svgo": "^4.0.0",
     "typescript": "^5.9.3",
     "typescript-eslint": "^8.56.1"
+  },
+  "resolutions": {
+    "@mapbox/jsonlint-lines-primitives": "2.0.2"
   }
 }

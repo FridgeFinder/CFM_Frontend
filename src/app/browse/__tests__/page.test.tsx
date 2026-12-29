@@ -105,6 +105,25 @@ it('keeps the same main list mounted across view switches and selection', () => 
   expect(screen.getByTestId('main-list')).toBe(preparedList);
 });
 
+it('collapses and restores the desktop list panel without unmounting the list', () => {
+  render(<BrowsePage />);
+  const list = screen.getByTestId('main-list');
+
+  const hide = screen.getByRole('button', { name: 'Hide fridge list' });
+  expect(hide).toHaveAttribute('aria-expanded', 'true');
+  fireEvent.click(hide);
+
+  const show = screen.getByRole('button', { name: 'Show fridge list' });
+  expect(show).toHaveAttribute('aria-expanded', 'false');
+  expect(screen.getByTestId('main-list')).toBe(list);
+
+  fireEvent.click(show);
+  expect(
+    screen.getByRole('button', { name: 'Hide fridge list' })
+  ).toBeInTheDocument();
+  expect(screen.getByTestId('main-list')).toBe(list);
+});
+
 it('passes search and filter changes through the list reset key', () => {
   render(<BrowsePage />);
   const initialKey = jest.mocked(FridgeList).mock.calls.at(-1)?.[0].resetKey;

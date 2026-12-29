@@ -37,6 +37,10 @@ import {
   MapToggle,
   MapView,
 } from 'features/fridge-map/components/MapToggle/MapToggle';
+import { BasemapStyleControl } from './BasemapStyleControl';
+import { ListPanelToggle } from './ListPanelToggle';
+import { defaultMapStyle } from '../config/mapStyles';
+import type { MapStyleId } from '../config/mapStyles';
 import { useFridgeStore } from 'store/useFridgeStore';
 import { useMapStore } from 'store/useMapStore';
 import { useAnalytics } from 'hooks/useAnalytics';
@@ -118,6 +122,12 @@ function FridgeMobileStatus({
 // every single time the user typing in the search box changes BrowsePage state.
 const MemoizedMap = React.memo(DynamicMap);
 
+const listPanelId = 'fridge-list-panel';
+const listPanelWidth = 'min(450px, calc(64px + (100% - 64px) / 3.5))';
+const listPanelSliver = '64px';
+const listPanelCollapsedShift = `(${listPanelWidth} - ${listPanelSliver})`;
+const listPanelSlide = '250ms ease-in-out';
+
 interface BrowsePageProps {
   initialCenter?: [number, number];
   initialZoom?: number;
@@ -160,8 +170,10 @@ function BrowseContent({ initialCenter }: BrowsePageProps): React.ReactElement {
   const userLocation = useMapStore((state) => state.userLocation);
   const { trackEvent } = useAnalytics();
   const [currentView, setCurrentView] = useState<MapView>('map');
+  const [mapStyle, setMapStyle] = useState<MapStyleId>(defaultMapStyle);
   const [isDropdownOpen, setIsDropdownOpen] = useState(false);
   const [showFilters, setShowFilters] = useState(false);
+  const [isListPanelOpen, setIsListPanelOpen] = useState(true);
   const mapRef = useRef<LeafletMap | null>(null);
   const hasTrackedSearch = useRef(false);
 
@@ -360,14 +372,48 @@ function BrowseContent({ initialCenter }: BrowsePageProps): React.ReactElement {
 
       {/* List Area */}
       <Box
+        id={listPanelId}
         sx={{
-          flex: 1,
+          flex: { xs: 1, md: 'none' },
           display: 'flex',
           position: { xs: 'absolute', md: 'relative' },
           top: { xs: '56px', sm: '64px', md: 'auto' },
           left: { xs: 0, md: 'auto' },
-          width: { xs: '100%', md: 'auto' },
-          maxWidth: { md: 450 },
+          width: { xs: '100%', md: listPanelWidth },
+          // Collapsing leaves a sliver with the toggle visible. The negative
+          // margin gives the rest of the panel's space to the map. It is applied
+          // before sliding out and removed after sliding in, so the map resizes
+          // once per toggle instead of on every animation frame.
+          marginRight: {
+            md: isListPanelOpen ? 0 : `calc(-1 * ${listPanelCollapsedShift})`,
+          },
+          transform: {
+            md: isListPanelOpen
+              ? 'none'
+              : `translateX(calc(-100% + ${listPanelSliver}))`,
+          },
+          transition: {
+            md: isListPanelOpen
+              ? `transform ${listPanelSlide}, margin-right 0s 250ms`
+              : `transform ${listPanelSlide}`,
+          },
+          zIndex: { md: 2 },
+          backgroundColor: 'background.paper',
+          boxShadow: {
+            md: isListPanelOpen ? 'none' : '1px 0 0 rgba(0,0,0,0.08)',
+          },
+          '& > :not([data-list-panel-toggle])': {
+            opacity: { md: isListPanelOpen ? 1 : 0 },
+            visibility: { md: isListPanelOpen ? 'visible' : 'hidden' },
+            transition: {
+              md: isListPanelOpen
+                ? `opacity ${listPanelSlide}`
+                : `opacity ${listPanelSlide}, visibility 0s 250ms`,
+            },
+          },
+          '@media (prefers-reduced-motion: reduce)': {
+            '&, & > *': { transition: 'none' },
+          },
           visibility: {
             xs: currentView === 'list' ? 'visible' : 'hidden',
             md: 'visible',
@@ -390,6 +436,18 @@ function BrowseContent({ initialCenter }: BrowsePageProps): React.ReactElement {
           },
         }}
       >
+        <ListPanelToggle
+          open={isListPanelOpen}
+          onToggle={setIsListPanelOpen}
+          panelId={listPanelId}
+          sx={{
+            display: { xs: 'none', md: 'inline-flex' },
+            position: 'absolute',
+            top: 14, // Centered on the "Fridges in this area" heading
+            right: 12, // Centered within the collapsed sliver
+            zIndex: 11,
+          }}
+        />
         <Box
           sx={{
             display: 'block',
@@ -459,7 +517,8 @@ function BrowseContent({ initialCenter }: BrowsePageProps): React.ReactElement {
       {/* Map Area */}
       <Box
         sx={{
-          flex: { xs: 1, md: 2.5 },
+          flex: 1,
+          minWidth: 0,
           display: {
             xs: currentView === 'map' ? 'block' : 'none',
             md: 'block',
@@ -474,6 +533,7 @@ function BrowseContent({ initialCenter }: BrowsePageProps): React.ReactElement {
           onMarkerClick={setSelectedFridgeId}
           mapRef={mapRef}
           hideLegend={currentView === 'list'}
+          mapStyle={mapStyle}
         />
         {/* Floating button stack — bottom-right corner of map */}
         <Stack
@@ -487,6 +547,7 @@ function BrowseContent({ initialCenter }: BrowsePageProps): React.ReactElement {
             alignItems: 'center',
           }}
         >
+          <BasemapStyleControl value={mapStyle} onChange={setMapStyle} />
           {/* Locate button — always visible */}
           <Tooltip title="Find my location" placement="left">
             <Box

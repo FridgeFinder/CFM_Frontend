@@ -12,6 +12,10 @@ const mockMap = {
   getZoom: jest.fn(() => 15),
 };
 const mockLocateUser = jest.fn();
+const mockProtomapsBackground = jest.fn(
+  (_props: { language: string; host: HTMLElement | null; styleId: string }) =>
+    null
+);
 const mockLeafletContainer = jest.fn(
   ({ children }: { children: React.ReactNode }) => <>{children}</>
 );
@@ -24,6 +28,11 @@ jest.mock('react-leaflet', () => ({
 }));
 jest.mock('../../hooks/useMapSync', () => ({
   useMapSync: jest.fn(() => ({ locateUser: mockLocateUser })),
+}));
+jest.mock('../../hooks/useMapResize', () => ({ useMapResize: jest.fn() }));
+jest.mock('../ProtomapsBackground', () => ({
+  ProtomapsBackground: (props: Parameters<typeof mockProtomapsBackground>[0]) =>
+    mockProtomapsBackground(props),
 }));
 jest.mock('../layers/MarkerLayer', () => ({ MarkerLayer: () => null }));
 jest.mock('../LegendDrawer', () => ({ LegendDrawer: () => null }));
@@ -47,6 +56,12 @@ it('starts at the city center with saved zoom and keeps location tracking', () =
     fridges: [],
     autoRecenter: false,
   });
+  expect(mockProtomapsBackground).toHaveBeenLastCalledWith(
+    expect.objectContaining({
+      language: 'en',
+      styleId: 'fridgeFinder2',
+    })
+  );
   expect(mockLocateUser).toHaveBeenCalledTimes(1);
 });
 
