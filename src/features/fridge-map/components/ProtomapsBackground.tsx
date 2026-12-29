@@ -5,6 +5,7 @@ import { createPortal } from 'react-dom';
 import maplibregl from 'maplibre-gl';
 import { Protocol } from 'pmtiles';
 import { useMap } from 'react-leaflet';
+import type { ZoomAnimEvent } from 'leaflet';
 import {
   applePalette,
   landcoverMaxZoom,
@@ -138,32 +139,59 @@ export function ProtomapsBackground({
     });
     mapRef.current = map;
     appliedStyleRef.current = `${currentStyleRef.current.styleId}:${currentStyleRef.current.language}`;
+    let zoomAnimating = false;
+    const clearZoomTransform = () => {
+      container.style.transition = '';
+      container.style.transform = '';
+    };
+    const animateZoom = (event: ZoomAnimEvent) => {
+      map.off('render', clearZoomTransform);
+      zoomAnimating = true;
+      const scale = leafletMap.getZoomScale(event.zoom, lastZoom);
+      const previousCenter = leafletMap.project([lastLat, lastLng], event.zoom);
+      const nextCenter = leafletMap.project(event.center, event.zoom);
+      const size = leafletMap.getSize();
+      const x = previousCenter.x - nextCenter.x + (size.x * (1 - scale)) / 2;
+      const y = previousCenter.y - nextCenter.y + (size.y * (1 - scale)) / 2;
+      container.style.transition =
+        'transform 0.25s cubic-bezier(0, 0, 0.25, 1)';
+      container.style.transform = `translate3d(${x}px, ${y}px, 0) scale(${scale})`;
+    };
     const syncView = () => {
       const nextCenter = leafletMap.getCenter();
       const nextZoom = leafletMap.getZoom();
-      if (
+      const viewChanged = !(
         nextCenter.lat === lastLat &&
         nextCenter.lng === lastLng &&
         nextZoom === lastZoom
-      ) {
-        return;
+      );
+      if (viewChanged) {
+        lastLat = nextCenter.lat;
+        lastLng = nextCenter.lng;
+        lastZoom = nextZoom;
+        map.jumpTo({
+          center: [nextCenter.lng, nextCenter.lat],
+          zoom: toMapLibreZoom(nextZoom),
+        });
       }
-      lastLat = nextCenter.lat;
-      lastLng = nextCenter.lng;
-      lastZoom = nextZoom;
-      map.jumpTo({
-        center: [nextCenter.lng, nextCenter.lat],
-        zoom: toMapLibreZoom(nextZoom),
-      });
+      if (zoomAnimating) {
+        zoomAnimating = false;
+        // Keep the scaled frame visible until MapLibre draws the new camera.
+        map.once('render', clearZoomTransform);
+        map.triggerRepaint();
+      }
     };
     const attribution =
       '© <a href="https://openstreetmap.org">OpenStreetMap</a>';
 
     leafletMap.on('move', syncView);
+    leafletMap.on('zoomanim', animateZoom);
     leafletMap.attributionControl?.addAttribution(attribution);
 
     return () => {
       leafletMap.off('move', syncView);
+      leafletMap.off('zoomanim', animateZoom);
+      map.off('render', clearZoomTransform);
       leafletMap.attributionControl?.removeAttribution(attribution);
       mapRef.current = null;
       map.remove();
@@ -181,15 +209,24 @@ export function ProtomapsBackground({
 
   return createPortal(
     <div
-      ref={containerRef}
-      aria-hidden="true"
       style={{
         position: 'absolute',
         inset: 0,
         zIndex: 0,
         pointerEvents: 'none',
+        overflow: 'hidden',
       }}
-    />,
+    >
+      <div
+        ref={containerRef}
+        aria-hidden="true"
+        style={{
+          position: 'absolute',
+          inset: 0,
+          transformOrigin: '0 0',
+        }}
+      />
+    </div>,
     host
   );
 }
