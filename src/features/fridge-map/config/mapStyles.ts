@@ -61,7 +61,7 @@ export function getMapFlavor(styleId: MapStyleId): Flavor {
           scrub: '#d6edbe',
           forest: '#c3e5a9',
         },
-        background: '#8cdaf6',
+        background: '#f6f3ea',
         earth: '#f6f3ea',
         water: '#8cdaf6',
         park_a: '#cdeab5',
@@ -101,7 +101,7 @@ export function getMapFlavor(styleId: MapStyleId): Flavor {
     case 'fridgeFinder2':
       return {
         ...light,
-        background: '#90daee',
+        background: '#f5f3f3',
         earth: '#f5f3f3',
         water: '#90daee',
         park_a: '#c3f1d5',
