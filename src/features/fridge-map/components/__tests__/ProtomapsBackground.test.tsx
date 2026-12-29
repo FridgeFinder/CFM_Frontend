@@ -53,10 +53,25 @@ jest.mock('maplibre-gl', () => ({
     addProtocol: (...args: unknown[]) => mockAddProtocol(...args),
   },
 }));
+const mockProtocolAdd = jest.fn();
+const mockFetchedUrls: string[] = [];
 jest.mock('pmtiles', () => ({
   Protocol: function () {
     return {
+      add: (...args: unknown[]) => mockProtocolAdd(...args),
       tile: (...args: unknown[]) => mockProtocolTile(...args),
+    };
+  },
+  PMTiles: function (source: unknown) {
+    return { source };
+  },
+  FetchSource: function (url: string) {
+    return {
+      mustReload: false,
+      getBytes: async () => {
+        mockFetchedUrls.push(url);
+        return { data: new ArrayBuffer(0) };
+      },
     };
   },
 }));
@@ -80,7 +95,7 @@ beforeEach(() => {
   });
 });
 
-it('registers PMTiles and renders the Cloudflare Protomaps style', () => {
+it('registers PMTiles and renders the Cloudflare Protomaps style', async () => {
   const host = document.createElement('div');
   document.body.append(host);
   const { unmount, rerender } = render(
@@ -90,6 +105,16 @@ it('registers PMTiles and renders the Cloudflare Protomaps style', () => {
   );
 
   expect(mockAddProtocol).toHaveBeenCalledWith('pmtiles', expect.any(Function));
+
+  const { source } = mockProtocolAdd.mock.calls[0][0];
+  const archive = 'https://tiles.fridgefinder.app/20261126.pmtiles';
+  await source.getBytes(0, 16384);
+  await source.getBytes(16384, 100);
+  expect(source.getKey()).toBe(archive);
+  expect(mockFetchedUrls).toEqual([
+    `${archive}?range=0-16384`,
+    `${archive}?range=16384-100`,
+  ]);
   expect(mockMapConstructor).toHaveBeenCalledWith(
     expect.objectContaining({
       center: [-73.9, 40.7],
