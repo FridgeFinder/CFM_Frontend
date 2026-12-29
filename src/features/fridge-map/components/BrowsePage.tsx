@@ -37,10 +37,7 @@ import {
   MapToggle,
   MapView,
 } from 'features/fridge-map/components/MapToggle/MapToggle';
-import { BasemapStyleControl } from './BasemapStyleControl';
 import { ListPanelToggle } from './ListPanelToggle';
-import { defaultMapStyle } from '../config/mapStyles';
-import type { MapStyleId } from '../config/mapStyles';
 import { useFridgeStore } from 'store/useFridgeStore';
 import { useMapStore } from 'store/useMapStore';
 import { useAnalytics } from 'hooks/useAnalytics';
@@ -170,7 +167,6 @@ function BrowseContent({ initialCenter }: BrowsePageProps): React.ReactElement {
   const userLocation = useMapStore((state) => state.userLocation);
   const { trackEvent } = useAnalytics();
   const [currentView, setCurrentView] = useState<MapView>('map');
-  const [mapStyle, setMapStyle] = useState<MapStyleId>(defaultMapStyle);
   const [isDropdownOpen, setIsDropdownOpen] = useState(false);
   const [showFilters, setShowFilters] = useState(false);
   const [isListPanelOpen, setIsListPanelOpen] = useState(true);
@@ -533,7 +529,6 @@ function BrowseContent({ initialCenter }: BrowsePageProps): React.ReactElement {
           onMarkerClick={setSelectedFridgeId}
           mapRef={mapRef}
           hideLegend={currentView === 'list'}
-          mapStyle={mapStyle}
         />
         {/* Floating button stack — bottom-right corner of map */}
         <Stack
@@ -547,7 +542,6 @@ function BrowseContent({ initialCenter }: BrowsePageProps): React.ReactElement {
             alignItems: 'center',
           }}
         >
-          <BasemapStyleControl value={mapStyle} onChange={setMapStyle} />
           {/* Locate button — always visible */}
           <Tooltip title="Find my location" placement="left">
             <Box
