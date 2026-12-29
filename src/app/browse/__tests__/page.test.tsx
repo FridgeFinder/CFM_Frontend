@@ -89,6 +89,16 @@ it('keeps the desktop main list mounted alongside the map', () => {
   expect(fetchFridges).toHaveBeenCalled();
 });
 
+it('hides the map style chooser while keeping the map controls available', () => {
+  render(<BrowsePage />);
+  expect(
+    screen.queryByRole('button', { name: 'Choose map style' })
+  ).not.toBeInTheDocument();
+  expect(
+    screen.getByRole('button', { name: 'Find my location' })
+  ).toBeInTheDocument();
+});
+
 it('keeps the same main list mounted across view switches and selection', () => {
   render(<BrowsePage />);
   const preparedList = screen.getByTestId('main-list');
